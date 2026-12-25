@@ -1,0 +1,289 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+:root {
+  --bg-canvas: #f4f4f4;
+  --bg-surface: #ffffff;
+  --bg-masthead: #161616;
+  --border-hairline: #e0e0e0;
+  --border-strong: #c6c6c6;
+  --text-primary: #161616;
+  --text-secondary: #525252;
+  --text-muted: #6f6f6f;
+  --accent-civic: #0b6e5b;
+  --accent-civic-hover: #085445;
+  --accent-civic-soft: #ebf5f2;
+  --status-warn: #b45309;
+  --status-crit: #da1e28;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-ibm-sans), "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-tech {
+  font-family: var(--font-ibm-mono), "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom thin scrollbar for dense panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f4f4f4;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c6c6c6;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8d8d8d;
+}
+
+.maplibregl-ctrl-attrib {
+  font-size: 10px !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* Purposeful architectural animations */
+@keyframes ndtFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ndtDashFlow {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+@keyframes ndtPulseRing {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes ndtScanLine {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(420%);
+  }
+}
+
+.animate-fade-up {
+  animation: ndtFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-dash-flow {
+  stroke-dasharray: 6 6;
+  animation: ndtDashFlow 1.6s linear infinite;
+}
+
+.animate-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ndtPulseRing 2.4s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
+}
+
+.animate-scan-line {
+  animation: ndtScanLine 5.5s linear infinite;
+}
+
+@keyframes ndtDrawPath {
+  from {
+    stroke-dashoffset: 600;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ndtFloatSubtle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes ndtBarGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-draw-path {
+  stroke-dasharray: 600;
+  stroke-dashoffset: 600;
+  animation: ndtDrawPath 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-float-subtle {
+  animation: ndtFloatSubtle 5s ease-in-out infinite;
+}
+
+.animate-bar-grow {
+  transform-origin: left;
+  animation: ndtBarGrow 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ndtMarquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: ndtMarquee 32s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* ── Map overlay markers ───────────────────────────────── */
+.district-chip {
+  font-family: var(--font-ibm-mono), ui-monospace, monospace;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  padding: 5px 7px;
+  color: #161616;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #c6c6c6;
+  border-radius: 2px;
+  box-shadow: 0 1px 4px rgba(22, 22, 22, 0.14);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 160ms ease, background 160ms ease, color 160ms ease;
+}
+.district-chip:hover {
+  transform: translateY(-2px);
+  border-color: #0b6e5b;
+}
+.district-chip.is-active {
+  background: #161616;
+  border-color: #161616;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(22, 22, 22, 0.28);
+}
+
+.sensor-pin {
+  position: relative;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 5px rgba(22, 22, 22, 0.35);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: transform 160ms ease;
+}
+.sensor-pin:hover {
+  transform: scale(1.25);
+  z-index: 5;
+}
+.sensor-pin::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.2;
+  animation: ndtPulseRing 2.4s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
+}
+.sensor-pin .sensor-core {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+.sensor-normal { background: #0b6e5b; color: #0b6e5b; }
+.sensor-warning { background: #b45309; color: #b45309; }
+.sensor-critical { background: #da1e28; color: #da1e28; }
+
+.eonet-pin {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #7c2d12;
+  color: #fed7aa;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.22), 0 2px 6px rgba(22, 22, 22, 0.3);
+  font-size: 12px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.eonet-pin:hover { transform: scale(1.15); }
+
+.maplibregl-ctrl-group button {
+  width: 30px !important;
+  height: 30px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-dash-flow,
+  .animate-pulse-ring,
+  .animate-scan-line,
+  .animate-draw-path,
+  .animate-float-subtle,
+  .animate-bar-grow,
+  .animate-marquee {
+    animation: none !important;
+    transition: none !important;
+  }
+}

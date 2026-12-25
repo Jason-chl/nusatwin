@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String     @default("")
+  role         String     @default("planner") // planner | leader | admin
+  unit         String     @default("Bappeda")
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  scenarios    Scenario[]
+  auditLogs    AuditLog[]
+
+  @@map("users")
+}
+
+model Region {
+  id          String          @id @default(cuid())
+  code        String          @unique
+  name        String
+  province    String
+  centerLat   Float
+  centerLng   Float
+  zoom        Float           @default(11.5)
+  population  Int
+  areaKm2     Float
+  geojson     String          // GeoJSON FeatureCollection string
+  updatedAt   DateTime        @updatedAt
+  layers      DataLayer[]
+  sensors     SensorReading[]
+  scenarios   Scenario[]
+
+  @@map("regions")
+}
+
+model DataLayer {
+  id          String   @id @default(cuid())
+  regionId    String
+  slug        String   // density | traffic | flood | landuse
+  name        String
+  unit        String
+  source      String
+  description String
+  updatedAt   DateTime @default(now())
+  region      Region   @relation(fields: [regionId], references: [id], onDelete: Cascade)
+
+  @@unique([regionId, slug])
+  @@map("data_layers")
+}
+
+model SensorReading {
+  id         String   @id @default(cuid())
+  regionId   String
+  sensorCode String
+  district   String
+  type       String   // traffic | flood | air_quality | energy
+  value      Float
+  unit       String
+  lat        Float
+  lng        Float
+  status     String   @default("normal") // normal | warning | critical
+  recordedAt DateTime @default(now())
+  region     Region   @relation(fields: [regionId], references: [id], onDelete: Cascade)
+
+  @@map("sensor_readings")
+}
+
+model ModelVersion {
+  id          String          @id @default(cuid())
+  version     String          @unique
+  name        String
+  engineType  String          @default("rule-regression-ts")
+  description String
+  parameters  String          // JSON string
+  isActive    Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  runs        SimulationRun[]
+
+  @@map("model_versions")
+}
+
+model Scenario {
+  id          String          @id @default(cuid())
+  code        String          @unique
+  name        String
+  regionId    String
+  type        String          // road_expansion | transit_corridor | green_flood_buffer | mixed_zoning | solar_grid
+  description String
+  parameters  String          // JSON string
+  createdById String
+  createdAt   DateTime        @default(now())
+  region      Region          @relation(fields: [regionId], references: [id], onDelete: Cascade)
+  createdBy   User            @relation(fields: [createdById], references: [id])
+  runs        SimulationRun[]
+
+  @@map("scenarios")
+}
+
+model SimulationRun {
+  id             String             @id @default(cuid())
+  runCode        String             @unique
+  scenarioId     String
+  modelId        String
+  status         String             @default("queued") // queued | running | completed | failed
+  horizonYear    Int                @default(2035)
+  dataSnapshotAt DateTime           @default(now())
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  scenario       Scenario           @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  model          ModelVersion       @relation(fields: [modelId], references: [id])
+  results        SimulationResult[]
+  reports        Report[]
+
+  @@map("simulation_runs")
+}
+
+model SimulationResult {
+  id                  String        @id @default(cuid())
+  runId               String
+  congestionBaseline  Float
+  congestionProjected Float
+  floodRiskBaseline   Float
+  floodRiskProjected  Float
+  emissionsBaseline   Float
+  emissionsProjected  Float
+  energyBaseline      Float
+  energyProjected     Float
+  builtLandBaseline   Float
+  builtLandProjected  Float
+  livabilityScore     Float
+  summaryNote         String
+  districtBreakdown   String        // JSON array of per-district impacts
+  yearlyTrajectory    String        // JSON array for Recharts time-series
+  run                 SimulationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@map("simulation_results")
+}
+
+model Report {
+  id          String        @id @default(cuid())
+  runId       String
+  title       String
+  format      String        @default("pdf")
+  generatedBy String
+  createdAt   DateTime      @default(now())
+  run         SimulationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@map("reports")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  actorName String
+  action    String
+  target    String
+  status    String   @default("success") // success | failed
+  detail    String
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
+}
